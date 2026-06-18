@@ -1,0 +1,163 @@
+{% extends 'smartclassroom/base.html' %}
+{% load static %}
+
+{% block title %}Smart Classroom - Analytics Result{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+{% block page_subtitle %}Emotion detection statistics and historical logs{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Stat Cards Row -->
+    <div class="grid-3 mb-lg">
+        <div class="stat-card">
+            <div class="stat-label">Total Detections</div>
+            <div class="stat-value">{{ total_deteksi }}</div>
+            <div class="stat-desc">All-time emotion logs recorded</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Focus Count</div>
+            <div class="stat-value">{{ fokus_count }}</div>
+            <div class="stat-desc">Students detected as "Fokus"</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Focus Rate</div>
+            <div class="stat-value">
+                {% if total_deteksi > 0 %}
+                    {{ fokus_count|floatformat:0 }}
+                {% else %}
+                    0
+                {% endif %}
+                <span style="font-size: 18px; letter-spacing: 0;">%</span>
+            </div>
+            <div class="stat-desc">Percentage of focused students</div>
+        </div>
+    </div>
+
+    <!-- Emotion Distribution -->
+    <div class="grid-2 mb-lg">
+        <div class="card">
+            <div class="card-header">Emotion Distribution</div>
+            <div class="card-body">
+                {% if total_deteksi > 0 %}
+                    {% with other_count=total_deteksi|add:fokus_count|stringformat:"s" %}
+                    {% endwith %}
+                    {% with fokus_width=fokus_count|floatformat:1 %}
+                    {% endwith %}
+                    <div style="margin-bottom: var(--space-md);">
+                        <div class="flex flex-between mb-sm">
+                            <span class="text-sm font-semibold">Fokus</span>
+                            <span class="text-sm text-muted">{{ fokus_count }} detections</span>
+                        </div>
+                        <div style="height: 8px; background-color: var(--color-surface-card); border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: {% if total_deteksi > 0 %}{{ fokus_count|floatformat:2}}%{% else %}0{% endif %}; background-color: var(--color-success); border-radius: 4px; transition: width 0.5s ease;"></div>
+                        </div>
+                    </div>
+                    {% for emosi, count in emotion_breakdown.items %}
+                    <div style="margin-bottom: var(--space-sm);">
+                        <div class="flex flex-between mb-sm">
+                            <span class="text-sm">{{ emosi }}</span>
+                            <span class="text-sm text-muted">{{ count }} detections</span>
+                        </div>
+                        <div style="height: 8px; background-color: var(--color-surface-card); border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: {% widthratio count total_deteksi 100 %}%; background-color: var(--color-brand-accent); border-radius: 4px; transition: width 0.5s ease;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📊</div>
+                        <p>No data yet. Start the system to see emotion distribution.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Recent Activity</div>
+            <div class="card-body">
+                <div id="recentActivity">
+                    {% if logs %}
+                        {% for log in logs|slice:":8" %}
+                        <div class="flex flex-between flex-center" style="padding: 8px 0; border-bottom: 1px solid var(--color-hairline-soft);">
+                            <div class="flex flex-center gap-xs">
+                                <span style="font-size: 18px;">
+                                    {% if log.emosi == 'Fokus' or log.emosi == 'Happy' %}✅{% else %}⚠️{% endif %}
+                                </span>
+                                <div>
+                                    <div class="text-sm font-semibold">{{ log.nama }}</div>
+                                    <div class="text-xs text-muted">{{ log.waktu|date:"H:i:s" }}</div>
+                                </div>
+                            </div>
+                            <span class="badge {% if log.emosi == 'Fokus' or log.emosi == 'Happy' %}badge-success{% else %}badge-warning{% endif %}">
+                                {{ log.emosi }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <p>No activity yet. Waiting for inference data...</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Log Table -->
+    <div class="card">
+        <div class="card-header">
+            Complete Detection Log
+            <span class="text-xs text-muted font-semibold" style="margin-left: var(--space-sm);">(last 50 entries)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Time</th>
+                            <th>Student Name</th>
+                            <th>Emotion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td class="text-xs text-muted">{{ forloop.counter }}</td>
+                            <td class="text-xs text-muted">{{ log.waktu|date:"H:i:s" }}</td>
+                            <td><span class="badge badge-default">{{ log.nama }}</span></td>
+                            <td>
+                                <span class="badge {% if log.emosi == 'Fokus' or log.emosi == 'Happy' %}badge-success{% else %}badge-warning{% endif %}">
+                                    {{ log.emosi }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted" style="padding: 32px;">
+                                No data recorded yet. Inference data will appear here.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Info Card -->
+    <div class="card-surface card mt-lg" style="padding: var(--space-lg);">
+        <div class="flex flex-between flex-center">
+            <div>
+                <div class="text-sm font-semibold">🔌 Inference API Endpoint</div>
+                <div class="text-xs text-muted mt-xs">
+                    POST <code style="background: var(--color-surface-card); padding: 2px 6px; border-radius: 4px;">/api/inferensi/</code>
+                    — Send JSON <code style="background: var(--color-surface-card); padding: 2px 6px; border-radius: 4px;">{"nama": "...", "emosi": "..."}</code>
+                </div>
+            </div>
+            <span class="badge badge-success">Active</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

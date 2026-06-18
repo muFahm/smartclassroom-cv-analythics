@@ -1,0 +1,40 @@
+# ─── Python ───────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.Python
+
+# ─── Virtual Environment ──────────────────────
+wsvenv-win/
+venv/
+.venv/
+env/
+
+# ─── Database ─────────────────────────────────
+*.sqlite3
+*.sqlite
+db.sqlite3
+
+# ─── IDE / Editor ────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ─── Environment ──────────────────────────────
+.env
+*.env.local
+
+# ─── Django ──────────────────────────────────
+staticfiles/
+media/
+
+# ─── OS ──────────────────────────────────────
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,123 @@
+{% extends 'smartclassroom/base.html' %}
+{% load static %}
+
+{% block title %}Smart Classroom - Face Recognition{% endblock %}
+{% block page_title %}Face Recognition{% endblock %}
+{% block page_subtitle %}Live face identification with bounding box annotations{% endblock %}
+
+{% block content %}
+<div class="video-page fade-in">
+    <!-- Stats Bar -->
+    <div class="video-stats-bar">
+        <div class="stat-chip">
+            <span>👤</span>
+            <span>Faces Detected:</span>
+            <span class="chip-value" id="faceCount">0</span>
+        </div>
+        <div class="stat-chip">
+            <span>📋</span>
+            <span>Total Recognized:</span>
+            <span class="chip-value" id="totalRecognized">0</span>
+        </div>
+        <div class="stat-chip">
+            <span class="live-indicator">
+                <span class="live-dot"></span>
+                LIVE
+            </span>
+        </div>
+    </div>
+
+    <!-- Video Feed -->
+    <div class="video-section">
+        <div class="video-section-title">
+            <span>📹</span> Camera Feed — Face Recognition Stream
+        </div>
+        <div class="video-container" id="recognitionFeed">
+            <div class="video-placeholder" id="placeholder">
+                <div class="placeholder-icon">📷</div>
+                <p>Waiting for inference PC connection...</p>
+                <p class="text-xs mt-sm" style="color: rgba(255,255,255,0.4);">
+                    Stream will appear here once the inference PC sends data
+                </p>
+            </div>
+            <!-- Video feed will be inserted here by JS -->
+            <img class="video-feed" id="videoFeed" style="display: none;" alt="Recognition Feed">
+            <!-- Annotation overlay for bounding boxes -->
+            <div class="annotation-overlay" id="annotationOverlay"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simulated recognition annotations for demo
+    const sampleNames = ['Ahmad Fauzi', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Lestari', 'Rudi Hermawan'];
+
+    function getRandomBox() {
+        const container = document.getElementById('recognitionFeed');
+        if (!container) return null;
+        const w = container.offsetWidth;
+        const h = container.offsetHeight;
+        // Keep boxes within the central area
+        const boxW = 80 + Math.random() * 100;
+        const boxH = 80 + Math.random() * 100;
+        const x = 20 + Math.random() * (w - boxW - 40);
+        const y = 20 + Math.random() * (h - boxH - 40);
+        return { x, y, w: boxW, h: boxH };
+    }
+
+    function updateRecognitionFeed() {
+        const overlay = document.getElementById('annotationOverlay');
+        const placeholder = document.getElementById('placeholder');
+        const faceCountEl = document.getElementById('faceCount');
+        const totalEl = document.getElementById('totalRecognized');
+
+        if (!overlay) return;
+
+        // Simulate: sometimes show faces, sometimes not
+        const hasData = Math.random() > 0.3;
+        const numFaces = hasData ? Math.floor(Math.random() * 4) + 1 : 0;
+
+        overlay.innerHTML = '';
+        if (faceCountEl) faceCountEl.textContent = numFaces;
+
+        if (hasData) {
+            placeholder.style.display = 'none';
+
+            for (let i = 0; i < numFaces; i++) {
+                const box = getRandomBox();
+                if (!box) continue;
+                const name = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+                const confidence = (85 + Math.random() * 14).toFixed(1);
+
+                const div = document.createElement('div');
+                div.className = 'annotation-demo-box';
+                div.style.left = box.x + 'px';
+                div.style.top = box.y + 'px';
+                div.style.width = box.w + 'px';
+                div.style.height = box.h + 'px';
+
+                const label = document.createElement('div');
+                label.className = 'label';
+                label.textContent = `${name} (${confidence}%)`;
+                div.appendChild(label);
+
+                overlay.appendChild(div);
+            }
+        } else {
+            placeholder.style.display = 'block';
+        }
+
+        // Update total from API
+        fetch('/api/logs/')
+            .then(r => r.json())
+            .then(data => {
+                if (totalEl) totalEl.textContent = data.stats.total_deteksi;
+            })
+            .catch(() => {});
+    }
+
+    // Run updates
+    updateRecognitionFeed();
+    setInterval(updateRecognitionFeed, 3000);
+</script>
+{% endblock %}

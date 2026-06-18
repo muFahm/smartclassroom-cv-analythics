@@ -1,0 +1,54 @@
+{% extends 'smartclassroom/base.html' %}
+{% load static %}
+
+{% block title %}Smart Classroom - Start{% endblock %}
+{% block page_title %}System Overview{% endblock %}
+{% block page_subtitle %}Smart Classroom Face & Emotion Monitoring System{% endblock %}
+
+{% block content %}
+<div class="hero-section fade-in">
+    <div class="hero-icon">🎓</div>
+    <h1>Smart Classroom<br>Monitoring System</h1>
+    <p>
+        Real-time face recognition and emotion analysis for smart classroom environments.
+        Track student engagement, attention levels, and classroom dynamics.
+    </p>
+    <div class="hero-actions">
+        <a href="{% url 'recognition' %}" class="btn btn-primary btn-lg">
+            ▶ Start Recognition
+        </a>
+        <a href="{% url 'result' %}" class="btn btn-secondary btn-lg">
+            View Analytics
+        </a>
+    </div>
+    <div class="system-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Checking system status...</span>
+    </div>
+</div>
+
+<script>
+    // Poll system status from the API
+    async function checkStatus() {
+        try {
+            const resp = await fetch('/api/logs/');
+            if (resp.ok) {
+                const data = await resp.json();
+                const dot = document.getElementById('statusDot');
+                const text = document.getElementById('statusText');
+                if (data.stats.total_deteksi > 0) {
+                    dot.className = 'status-dot';
+                    text.textContent = 'System active — ' + data.stats.total_deteksi + ' detections recorded';
+                } else {
+                    dot.className = 'status-dot inactive';
+                    text.textContent = 'System idle — waiting for inference data...';
+                }
+            }
+        } catch (e) {
+            // Server not reachable yet
+        }
+    }
+    checkStatus();
+    setInterval(checkStatus, 5000);
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Classroom{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'smartclassroom/css/style.css' %}">
+</head>
+<body>
+    <!-- Mobile Hamburger Toggle -->
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        ☰
+    </button>
+
+    <!-- Sidebar — Cal.com Dark Surface -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <h1>Smart Classroom</h1>
+            <div class="brand-sub">Face & Emotion Analytics</div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="sidebar-nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Start</span>
+            </a>
+            <a href="{% url 'recognition' %}" class="sidebar-nav-item {% if active_page == 'recognition' %}active{% endif %}">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Recognition</span>
+            </a>
+            <a href="{% url 'emotion' %}" class="sidebar-nav-item {% if active_page == 'emotion' %}active{% endif %}">
+                <span class="nav-icon">😊</span>
+                <span class="nav-label">Emotion</span>
+            </a>
+            <a href="{% url 'result' %}" class="sidebar-nav-item {% if active_page == 'result' %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Result</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            Smart Classroom v1.0
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        {% block header %}
+        <div class="main-header">
+            <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+            <p>{% block page_subtitle %}Smart Classroom Monitoring System{% endblock %}</p>
+        </div>
+        {% endblock %}
+
+        <div class="main-body">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script>
+        // Mobile sidebar toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggleBtn = document.getElementById('sidebarToggle');
+            const sidebar = document.getElementById('sidebar');
+
+            if (toggleBtn && sidebar) {
+                toggleBtn.addEventListener('click', function() {
+                    sidebar.classList.toggle('open');
+                });
+
+                // Close sidebar when clicking outside on mobile
+                document.addEventListener('click', function(e) {
+                    const isMobile = window.innerWidth <= 768;
+                    if (isMobile && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
+                        sidebar.classList.remove('open');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

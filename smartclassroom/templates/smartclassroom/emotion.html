@@ -1,0 +1,182 @@
+{% extends 'smartclassroom/base.html' %}
+{% load static %}
+
+{% block title %}Smart Classroom - Emotion Analysis{% endblock %}
+{% block page_title %}Emotion Analysis{% endblock %}
+{% block page_subtitle %}Live emotion detection with annotated bounding boxes{% endblock %}
+
+{% block content %}
+<div class="video-page fade-in">
+    <!-- Stats Bar -->
+    <div class="video-stats-bar">
+        <div class="stat-chip">
+            <span>😊</span>
+            <span>Emotions Detected:</span>
+            <span class="chip-value" id="emotionCount">0</span>
+        </div>
+        <div class="stat-chip">
+            <span>📊</span>
+            <span>Fokus:</span>
+            <span class="chip-value" id="fokusCount">0</span>
+        </div>
+        <div class="stat-chip">
+            <span>📋</span>
+            <span>Total Detections:</span>
+            <span class="chip-value" id="totalDetections">0</span>
+        </div>
+        <div class="stat-chip">
+            <span class="live-indicator">
+                <span class="live-dot"></span>
+                LIVE
+            </span>
+        </div>
+    </div>
+
+    <!-- Video Feed -->
+    <div class="video-section">
+        <div class="video-section-title">
+            <span>📹</span> Camera Feed — Emotion Analysis Stream
+        </div>
+        <div class="video-container" id="emotionFeed">
+            <div class="video-placeholder" id="placeholder">
+                <div class="placeholder-icon">😐</div>
+                <p>Waiting for inference PC connection...</p>
+                <p class="text-xs mt-sm" style="color: rgba(255,255,255,0.4);">
+                    Emotion data will appear here once the inference PC sends data
+                </p>
+            </div>
+            <!-- Video feed will be inserted here by JS -->
+            <img class="video-feed" id="videoFeed" style="display: none;" alt="Emotion Feed">
+            <!-- Annotation overlay for emotion bounding boxes -->
+            <div class="annotation-overlay" id="annotationOverlay"></div>
+        </div>
+    </div>
+
+    <!-- Recent Emotion Log -->
+    <div class="card mt-lg">
+        <div class="card-header">
+            Recent Emotion Log
+        </div>
+        <div class="card-body p-0">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Name</th>
+                            <th>Emotion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="emotionLogTable">
+                        <tr>
+                            <td colspan="3" class="text-center text-muted" style="padding: 24px;">
+                                No data yet. Waiting for inference...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const emotionColors = {
+        'Fokus': '#10b981',
+        'Happy': '#34d399',
+        'Normal': '#6b7280',
+        'Sad': '#3b82f6',
+        'Angry': '#ef4444',
+        'Surprise': '#f59e0b',
+        'Bored': '#898989',
+    };
+    const sampleEmotions = ['Fokus', 'Happy', 'Normal', 'Fokus', 'Fokus', 'Sad', 'Surprise'];
+    const sampleNames = ['Ahmad Fauzi', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Lestari', 'Rudi Hermawan'];
+
+    function getRandomBox() {
+        const container = document.getElementById('emotionFeed');
+        if (!container) return null;
+        const w = container.offsetWidth;
+        const h = container.offsetHeight;
+        const boxW = 80 + Math.random() * 100;
+        const boxH = 80 + Math.random() * 100;
+        const x = 20 + Math.random() * (w - boxW - 40);
+        const y = 20 + Math.random() * (h - boxH - 40);
+        return { x, y, w: boxW, h: boxH };
+    }
+
+    function updateEmotionFeed() {
+        const overlay = document.getElementById('annotationOverlay');
+        const placeholder = document.getElementById('placeholder');
+        const emotionCountEl = document.getElementById('emotionCount');
+        const fokusCountEl = document.getElementById('fokusCount');
+        const totalEl = document.getElementById('totalDetections');
+
+        if (!overlay) return;
+
+        const hasData = Math.random() > 0.25;
+        const numFaces = hasData ? Math.floor(Math.random() * 5) + 1 : 0;
+
+        overlay.innerHTML = '';
+        if (emotionCountEl) emotionCountEl.textContent = numFaces;
+
+        if (hasData) {
+            placeholder.style.display = 'none';
+
+            for (let i = 0; i < numFaces; i++) {
+                const box = getRandomBox();
+                if (!box) continue;
+                const name = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+                const emotion = sampleEmotions[Math.floor(Math.random() * sampleEmotions.length)];
+                const color = emotionColors[emotion] || '#6b7280';
+                const confidence = (80 + Math.random() * 18).toFixed(1);
+
+                const div = document.createElement('div');
+                div.className = 'annotation-demo-box emotion';
+                div.style.left = box.x + 'px';
+                div.style.top = box.y + 'px';
+                div.style.width = box.w + 'px';
+                div.style.height = box.h + 'px';
+                div.style.borderColor = color;
+
+                const label = document.createElement('div');
+                label.className = 'label';
+                label.style.backgroundColor = color;
+                label.textContent = `${name} — ${emotion} (${confidence}%)`;
+                div.appendChild(label);
+
+                overlay.appendChild(div);
+            }
+        } else {
+            placeholder.style.display = 'block';
+        }
+
+        // Fetch stats from API
+        fetch('/api/logs/')
+            .then(r => r.json())
+            .then(data => {
+                if (totalEl) totalEl.textContent = data.stats.total_deteksi;
+                if (fokusCountEl) fokusCountEl.textContent = data.stats.fokus_count;
+
+                // Update recent log table
+                const tbody = document.getElementById('emotionLogTable');
+                if (tbody && data.logs && data.logs.length > 0) {
+                    tbody.innerHTML = data.logs.slice(0, 10).map(log => {
+                        const emoji = log.emosi === 'Fokus' || log.emosi === 'Happy' ? '✅' : '⚠️';
+                        const badgeClass = (log.emosi === 'Fokus' || log.emosi === 'Happy')
+                            ? 'badge-success' : 'badge-warning';
+                        return `<tr>
+                            <td class="text-xs text-muted">${log.waktu}</td>
+                            <td><span class="badge badge-default">${log.nama}</span></td>
+                            <td><span class="badge ${badgeClass}">${emoji} ${log.emosi}</span></td>
+                        </tr>`;
+                    }).join('');
+                }
+            })
+            .catch(() => {});
+    }
+
+    updateEmotionFeed();
+    setInterval(updateEmotionFeed, 3000);
+</script>
+{% endblock %}
