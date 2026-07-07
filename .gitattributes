@@ -1,0 +1,41 @@
+# Auto-detect text files and normalize to LF in repo
+* text=auto
+
+# Python files
+*.py text diff=python
+*.html text
+*.css text
+*.js text
+*.json text
+*.txt text
+*.yml text
+*.yaml text
+*.cfg text
+*.ini text
+*.conf text
+*.md text
+
+# Batch/PowerShell scripts (Windows need CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Shell scripts (Linux need LF)
+*.sh text eol=lf
+
+# Binary files - do not touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg -text
+*.eot binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.sqlite3 binary
+*.pyc binary
+*.so binary
+*.dll binary
+*.exe binary
